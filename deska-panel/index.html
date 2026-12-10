@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recupera</title>
+    <link rel="stylesheet" href="app.css" />
+    <script src="/__deska/sdk.js"></script>
+    <script src="vendor/pdf-lib.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main id="app" aria-live="polite">
+      <section id="vista-entrada">
+        <h1>Recupera tu dinero</h1>
+        <p class="sub">Elige la foto de tu ticket o cobro y dinos qué pasó.</p>
+
+        <label class="foto" for="foto">
+          <input id="foto" type="file" accept="image/*" />
+          <span id="foto-texto">Elegir foto del ticket</span>
+        </label>
+        <img id="foto-vista" alt="Tu foto" hidden />
+
+        <label for="problema" class="etiqueta">¿Qué pasó?</label>
+        <textarea id="problema" rows="2" maxlength="600" placeholder="Cuéntalo en una línea."></textarea>
+        <div class="chips" role="group" aria-label="Ejemplos">
+          <button type="button" class="chip">Me cobraron doble</button>
+          <button type="button" class="chip">El producto llegó roto</button>
+          <button type="button" class="chip">Cancelaron mi vuelo</button>
+          <button type="button" class="chip">Me cobran una suscripción que no autoricé</button>
+        </div>
+
+        <div class="fila">
+          <div>
+            <label for="nombre" class="etiqueta">Tu nombre</label>
+            <input id="nombre" autocomplete="name" />
+          </div>
+          <div>
+            <label for="correo" class="etiqueta">Tu correo</label>
+            <input id="correo" type="email" autocomplete="email" />
+          </div>
+        </div>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <button id="armar" type="button" class="primario" disabled>Armar mi reclamo</button>
+      </section>
+
+      <section id="vista-trabajo" hidden>
+        <h1>Armando tu reclamo</h1>
+        <ol id="pasos" class="pasos"></ol>
+      </section>
+
+      <section id="vista-resultado" hidden>
+        <div id="sello" class="sello" hidden>
+          <span class="sello-a">Te deben</span>
+          <span id="monto" class="sello-b"></span>
+        </div>
+        <h1 id="sin-monto" hidden>Tu reclamo está listo</h1>
+        <p id="formula" class="formula"></p>
+        <div class="acciones">
+          <button id="guardar-pdf" type="button" class="primario">Guardar PDF</button>
+          <button id="copiar" type="button" class="secundario">Copiar</button>
+        </div>
+        <p id="aviso-copia" class="nota" hidden></p>
+        <p id="contacto" class="nota"></p>
+        <article class="carta">
+          <p class="asunto" id="asunto"></p>
+          <pre id="cuerpo"></pre>
+        </article>
+        <ul id="fuentes" class="fuentes"></ul>
+        <button id="otro" type="button" class="secundario">Empezar otro reclamo</button>
+      </section>
+    </main>
+    <footer>Recupera no es asesoría legal. Revisa el reclamo antes de enviarlo.</footer>
+  </body>
+</html>

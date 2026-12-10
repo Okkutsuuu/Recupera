@@ -1,0 +1,298 @@
+/* Deska theme variables, with fallbacks so the panel also opens in a plain browser. */
+:root {
+  --bg: var(--deska-bg, #f2f4f7);
+  --text: var(--deska-text, #1b2f6b);
+  --surface: var(--deska-surface, #ffffff);
+  --border: var(--deska-border, #d5dae3);
+  --focus: var(--deska-focus, #2c4390);
+  --font: var(--deska-font-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  /* Recupera's one fixed colour: the violet of a rubber stamp, for the money owed. */
+  --sello: #7b3aa0;
+  --listo: #1f8a5b;
+  --alerta: #c0392b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+main {
+  padding: 16px 16px 8px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.sub,
+.nota,
+footer {
+  opacity: 0.75;
+}
+
+.sub {
+  margin: 0 0 14px;
+}
+
+.etiqueta {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+input,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input:not([type="file"]),
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+textarea {
+  resize: vertical;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.foto input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.foto:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#foto-vista {
+  display: block;
+  max-height: 120px;
+  margin: 8px auto 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: #fff;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.primario,
+.secundario {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  border: 0;
+  background: var(--focus);
+  color: #fff;
+}
+
+.secundario {
+  border: 1px solid currentColor;
+  background: transparent;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--alerta);
+}
+
+.pasos {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.pasos li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.trabajando .marca {
+  border-color: var(--focus);
+  border-top-color: transparent;
+  animation: girar 0.9s linear infinite;
+}
+
+.listo .marca {
+  border-color: var(--listo);
+  background: var(--listo);
+  color: #fff;
+}
+
+.error-paso .marca {
+  border-color: var(--alerta);
+  background: var(--alerta);
+  color: #fff;
+}
+
+.pasos strong {
+  display: block;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trabajando .marca {
+    animation-duration: 2.4s;
+  }
+}
+
+.sello {
+  display: inline-block;
+  margin: 12px 0 4px 6px;
+  padding: 6px 14px 8px;
+  border: 3px solid var(--sello);
+  outline: 1px solid var(--sello);
+  outline-offset: 3px;
+  border-radius: 8px;
+  color: var(--sello);
+  transform: rotate(-3deg);
+}
+
+.sello-a {
+  display: block;
+  font-weight: 700;
+}
+
+.sello-b {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.formula {
+  margin: 10px 0 0;
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.carta {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.asunto {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.carta pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fuentes {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.fuentes a {
+  color: inherit;
+}
+
+footer {
+  padding: 8px 16px 14px;
+  font-size: 12px;
+}

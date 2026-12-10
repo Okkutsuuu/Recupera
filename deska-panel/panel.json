@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sdk": 1,
+  "id": "recupera",
+  "name": "Recupera",
+  "version": "1.0.0",
+  "category": "productivity",
+  "permissions": [],
+  "network": [
+    "recupera.vercel.app"
+  ],
+  "contributes": {
+    "panel": {
+      "entry": "index.html",
+      "scope": "workspace",
+      "size": {
+        "width": 420,
+        "height": 640
+      }
+    }
+  }
+}

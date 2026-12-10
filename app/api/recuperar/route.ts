@@ -19,8 +19,24 @@ function texto(v: FormDataEntryValue | null, max: number): string {
   return typeof v === "string" ? v.slice(0, max) : "";
 }
 
+/**
+ * The Deska panel calls this route from a sandbox whose requests send
+ * Origin: null, so the route answers any origin. It holds no cookies or
+ * sessions, so a wildcard exposes nothing extra.
+ */
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS });
+}
+
 function errorJson(mensaje: string, status: number) {
-  return Response.json({ error: mensaje }, { status });
+  return Response.json({ error: mensaje }, { status, headers: CORS });
 }
 
 /**
@@ -83,6 +99,7 @@ export async function POST(request: Request) {
 
   return new Response(stream, {
     headers: {
+      ...CORS,
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
