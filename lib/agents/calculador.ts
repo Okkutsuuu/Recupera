@@ -55,6 +55,16 @@ function sinMonto(formula: string, reglaIds: string[] = []): Calculo {
 export function calcular(lectura: Lector, _investigacion?: Investigador | null, extras: ExtrasCalculo = {}): Calculo {
   const total = positivo(lectura.total);
 
+  // Amounts are worked out in pesos only. A receipt in another currency gets no
+  // figure, unless the person typed the amount themselves.
+  const moneda = lectura.moneda?.trim().toUpperCase();
+  const tecleado = positivo(extras.montoEnDisputa) ?? positivo(extras.vuelo?.precioBoleto);
+  if (moneda && !["MXN", "MXP"].includes(moneda) && tecleado == null) {
+    return sinMonto(
+      `El documento está en ${moneda}. Recupera calcula montos solo en pesos mexicanos, así que la carta pide a la empresa que resuelva sin fijar una cifra.`,
+    );
+  }
+
   switch (lectura.tipoCaso) {
     case "cobro_duplicado": {
       const monto = positivo(extras.montoEnDisputa) ?? total;

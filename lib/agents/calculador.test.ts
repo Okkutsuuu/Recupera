@@ -160,3 +160,15 @@ describe("otro", () => {
     expect(r.formula).toContain("resuelva");
   });
 });
+
+describe("moneda extranjera", () => {
+  it("gives no amount for a receipt in euros", () => {
+    const c = calcular(lectura({ moneda: "EUR", tipoCaso: "producto_defectuoso", total: 50 }));
+    expect(c.montoReclamado).toBeNull();
+    expect(c.formula).toContain("EUR");
+  });
+  it("uses the amount the person typed", () => {
+    const c = calcular(lectura({ moneda: "USD", tipoCaso: "cobro_duplicado", total: 50 }), null, { montoEnDisputa: 900 });
+    expect(c.montoReclamado).toBe(900);
+  });
+});
