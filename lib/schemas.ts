@@ -38,3 +38,20 @@ export const LectorSchema = z.object({
   camposIlegibles: z.array(z.string()).describe("Campos que no se pudieron leer"),
 });
 export type Lector = z.infer<typeof LectorSchema>;
+
+export const AUTORIDADES = ["PROFECO", "CONDUSEF"] as const;
+
+export const InvestigadorSchema = z.object({
+  autoridad: z.enum(AUTORIDADES),
+  reglas: z.array(z.string()),
+  politicaEmpresa: z.object({ resumen: z.string(), url: z.string() }).nullable(),
+  contacto: z
+    .object({
+      tipo: z.enum(["email", "formulario", "telefono", "otro"]),
+      valor: z.string(),
+      url: z.string(),
+    })
+    .nullable(),
+  notas: z.string(),
+});
+export type Investigador = z.infer<typeof InvestigadorSchema>;
