@@ -55,3 +55,9 @@ export const InvestigadorSchema = z.object({
   notas: z.string(),
 });
 export type Investigador = z.infer<typeof InvestigadorSchema>;
+
+export const RedactorSchema = z.object({
+  asunto: z.string().describe("Asunto del correo, corto y concreto"),
+  cuerpo: z.string().describe("La carta completa, lista para enviar"),
+});
+export type Redactor = z.infer<typeof RedactorSchema>;
