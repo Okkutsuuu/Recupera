@@ -21,7 +21,12 @@ export function pasosIniciales(): Record<AgenteId, EstadoPaso> {
 }
 
 /** The four agents as a real sequence: a numbered list with a line joining the steps. */
-export default function Trabajando({ pasos }: { pasos: Record<AgenteId, EstadoPaso> }) {
+export default function Trabajando({ pasos: recibidos }: { pasos: Record<AgenteId, EstadoPaso> }) {
+  // Before the first event arrives the photo is still uploading: show that on the first row.
+  const conectando = AGENTES.every((a) => recibidos[a.id].estado === "esperando");
+  const pasos = conectando
+    ? { ...recibidos, lector: { estado: "trabajando" as const, mensaje: "Subiendo tu foto…" } }
+    : recibidos;
   const actual = AGENTES.find((a) => pasos[a.id].estado === "trabajando");
   return (
     <section className="flex flex-1 flex-col pt-8" aria-labelledby="titulo-trabajando">

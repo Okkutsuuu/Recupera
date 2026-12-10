@@ -48,7 +48,7 @@ export async function leerTicket(input: {
         ],
       },
     ],
-  });
+  }, { timeout: 40_000 });
   assertNotRefused(msg);
   if (msg.stop_reason === "max_tokens" || !msg.parsed_output) {
     throw new AgentError("Lector returned no parsed output", "No pude leer bien el documento. Intenta con una foto más clara.");

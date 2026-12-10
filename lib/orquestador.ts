@@ -19,13 +19,16 @@ export type Entrada = {
 
 type Emitir = (e: EventoAgente) => void;
 
-/** Runs fn; on any failure except a bad key, runs it once more. */
+/**
+ * Runs fn; if its output was invalid (failed a schema or a check), runs it once
+ * more. API errors are not retried here: the SDK already retried the transient ones.
+ */
 async function conReintento<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) throw err;
-    console.warn("[recuperar] retrying after:", err instanceof Error ? err.message : err);
+    if (err instanceof Anthropic.APIError) throw err;
+    console.warn("[recuperar] invalid output, retrying once:", err instanceof Error ? err.message : err);
     return await fn();
   }
 }

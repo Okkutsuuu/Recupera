@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { recuperarEnVivo } from "@/lib/cliente";
+import { DEMOS, type CasoDemo } from "@/lib/demos";
 import { prepararFoto } from "@/lib/imagen";
 import type { AgenteId, ResultadoFinal } from "@/lib/tipos";
 import Resultado from "./Resultado";
@@ -20,7 +21,7 @@ const EJEMPLOS_PROBLEMA = [
 
 const LS_NOMBRE = "recupera.nombre";
 const LS_CORREO = "recupera.correo";
-const LIMITE_MS = 150_000;
+const LIMITE_MS = 240_000;
 
 export const hablaDeVuelo = (t: string) => /vuelo|avi[oó]n|aerol[ií]nea|boleto de avi/i.test(t);
 
@@ -50,6 +51,9 @@ export default function Recupera() {
   const [resultado, setResultado] = useState<ResultadoFinal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preparando, setPreparando] = useState(false);
+  const [eligiendo, setEligiendo] = useState(false);
+  const [guardado, setGuardado] = useState<{ id: string; resultado: ResultadoFinal } | null>(null);
+  const [mostrandoGuardado, setMostrandoGuardado] = useState(false);
   const camara = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
   const control = useRef<AbortController | null>(null);
@@ -81,23 +85,52 @@ export default function Recupera() {
     }
   }
 
-  async function probarEjemplo() {
+  async function probarEjemplo(demo: CasoDemo) {
     setError(null);
+    setEligiendo(false);
     setPreparando(true);
+    let blob: Blob;
     try {
-      const res = await fetch("/demo/duplicado.jpg");
+      const res = await fetch(demo.imagen);
       if (!res.ok) throw new Error();
-      setProblema("Me cobraron doble");
-      await usarArchivo(await res.blob());
+      blob = await prepararFoto(await res.blob());
     } catch {
       setError("No pudimos cargar el ejemplo. Intenta de nuevo.");
       setPreparando(false);
+      return;
     }
+    setPreparando(false);
+    const nuevaFoto = { blob, url: URL.createObjectURL(blob) };
+    const nuevoVuelo: DatosVuelo = {
+      situacion: demo.vuelo?.situacion ?? "",
+      horas: demo.vuelo?.horas ?? "",
+      precio: demo.vuelo?.precio ?? "",
+    };
+    const n = nombre || leerLocal(LS_NOMBRE);
+    const c = correo || leerLocal(LS_CORREO);
+    setFoto(nuevaFoto);
+    setProblema(demo.problema);
+    setVuelo(nuevoVuelo);
+    setNombre(n);
+    setCorreo(c);
+    void armarReclamo({ foto: nuevaFoto, problema: demo.problema, vuelo: nuevoVuelo, nombre: n, correo: c, demoId: demo.id });
   }
 
-  async function armarReclamo() {
+  async function armarReclamo(
+    caso: {
+      foto: { blob: Blob; url: string } | null;
+      problema: string;
+      vuelo: DatosVuelo;
+      nombre: string;
+      correo: string;
+      demoId?: string;
+    } = { foto, problema, vuelo, nombre, correo },
+  ) {
+    const { foto, problema, vuelo, nombre, correo, demoId } = caso;
     if (!foto) return;
     setError(null);
+    setGuardado(null);
+    setMostrandoGuardado(false);
     setResultado(null);
     setPasos(pasosIniciales());
     setPaso("trabajando");
@@ -143,9 +176,30 @@ export default function Recupera() {
     if (final) {
       setResultado(final);
       setPaso("resultado");
+      if (demoId && process.env.NODE_ENV === "development") {
+        // Keep this run as the demo's safety net (written to public/demo/<id>.json).
+        void fetch("/api/demo/guardar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: demoId, resultado: final }),
+        }).catch(() => {});
+      }
     } else {
       setError(fallo ?? "Algo salió mal. Intenta de nuevo.");
       setPaso("que-paso");
+      void ofrecerGuardado(demoId ?? "duplicado");
+    }
+  }
+
+  /** After a failed live run, offer the saved result of that demo case, if one exists. */
+  async function ofrecerGuardado(id: string) {
+    try {
+      const res = await fetch(`/demo/${id}.json`, { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json?.resultado?.carta?.cuerpo) setGuardado({ id, resultado: json.resultado as ResultadoFinal });
+    } catch {
+      /* no saved example: the error message alone is shown */
     }
   }
 
@@ -155,6 +209,9 @@ export default function Recupera() {
     setProblema("");
     setVuelo({ situacion: "", horas: "", precio: "" });
     setResultado(null);
+    setGuardado(null);
+    setMostrandoGuardado(false);
+    setEligiendo(false);
     setError(null);
     setPaso("inicio");
   }
@@ -195,6 +252,8 @@ export default function Recupera() {
           <Inicio
             preparando={preparando}
             error={error}
+            eligiendo={eligiendo}
+            setEligiendo={setEligiendo}
             onFoto={() => camara.current?.click()}
             onGaleria={() => galeria.current?.click()}
             onEjemplo={probarEjemplo}
@@ -219,14 +278,22 @@ export default function Recupera() {
               guardarLocal(LS_CORREO, v);
             }}
             error={error}
+            hayGuardado={Boolean(guardado)}
+            onVerGuardado={() => {
+              setMostrandoGuardado(true);
+              setPaso("resultado");
+            }}
             onCambiarFoto={() => galeria.current?.click()}
-            onContinuar={armarReclamo}
+            onContinuar={() => void armarReclamo()}
           />
         )}
 
         {paso === "trabajando" && <Trabajando pasos={pasos} />}
 
-        {paso === "resultado" && resultado && <Resultado resultado={resultado} onOtro={reiniciar} />}
+        {paso === "resultado" && mostrandoGuardado && guardado && (
+          <Resultado resultado={guardado.resultado} guardado onOtro={reiniciar} />
+        )}
+        {paso === "resultado" && !mostrandoGuardado && resultado && <Resultado resultado={resultado} onOtro={reiniciar} />}
       </main>
 
       <Pie />
@@ -237,10 +304,13 @@ export default function Recupera() {
 function Inicio(props: {
   preparando: boolean;
   error: string | null;
+  eligiendo: boolean;
+  setEligiendo: (v: boolean) => void;
   onFoto: () => void;
   onGaleria: () => void;
-  onEjemplo: () => void;
+  onEjemplo: (demo: CasoDemo) => void;
 }) {
+  if (props.eligiendo) return <ElegirEjemplo onElegir={props.onEjemplo} onCancelar={() => props.setEligiendo(false)} />;
   return (
     <section className="flex flex-1 flex-col">
       <div className="pt-10">
@@ -260,7 +330,7 @@ function Inicio(props: {
           <IconoCamara />
           {props.preparando ? "Preparando foto…" : "Tomar foto"}
         </Boton>
-        <Boton variante="secundario" onClick={props.onEjemplo} disabled={props.preparando}>
+        <Boton variante="secundario" onClick={() => props.setEligiendo(true)} disabled={props.preparando}>
           Probar con un ejemplo
         </Boton>
         <button
@@ -271,6 +341,40 @@ function Inicio(props: {
         >
           Elegir una foto que ya tengo
         </button>
+      </div>
+    </section>
+  );
+}
+
+function ElegirEjemplo({ onElegir, onCancelar }: { onElegir: (d: CasoDemo) => void; onCancelar: () => void }) {
+  return (
+    <section className="flex flex-1 flex-col pt-8" aria-labelledby="titulo-ejemplos">
+      <h1 id="titulo-ejemplos" className="font-serif text-3xl font-semibold">
+        Elige un ejemplo
+      </h1>
+      <p className="mt-2 text-lg text-grafito">Los agentes lo procesan en vivo, igual que con tu foto.</p>
+      <ul className="mt-6 flex flex-col gap-3">
+        {DEMOS.map((d) => (
+          <li key={d.id}>
+            <button
+              type="button"
+              onClick={() => onElegir(d)}
+              className="chip flex w-full items-center gap-4 rounded-2xl border-2 border-renglon bg-white p-3 text-left"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static thumbnail */}
+              <img src={d.imagen} alt="" width={56} height={72} className="h-[72px] w-14 shrink-0 rounded-md object-cover" />
+              <span>
+                <span className="block text-lg font-semibold">{d.titulo}</span>
+                <span className="block text-base text-grafito">“{d.problema}”</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="acciones mt-auto pt-6">
+        <Boton variante="secundario" onClick={onCancelar}>
+          Volver
+        </Boton>
       </div>
     </section>
   );
@@ -315,6 +419,8 @@ function QuePaso(props: {
   correo: string;
   setCorreo: (v: string) => void;
   error: string | null;
+  hayGuardado: boolean;
+  onVerGuardado: () => void;
   onCambiarFoto: () => void;
   onContinuar: () => void;
 }) {
@@ -372,7 +478,7 @@ function QuePaso(props: {
 
       <fieldset className="mt-8">
         <legend className="font-semibold">Tus datos para firmar el reclamo</legend>
-        <p className="text-base text-grafito">Se quedan solo en este teléfono.</p>
+        <p className="text-base text-grafito">Solo se usan para escribir tu reclamo y se guardan únicamente en este teléfono.</p>
         <label htmlFor="nombre" className="mt-4 block text-base">
           Nombre completo
         </label>
@@ -400,9 +506,15 @@ function QuePaso(props: {
 
       <div className="acciones mt-auto flex flex-col gap-3 pt-8">
         {props.error && <Aviso>{props.error}</Aviso>}
+        {props.error && props.hayGuardado && (
+          <Boton variante="secundario" onClick={props.onVerGuardado}>
+            Ver el ejemplo guardado
+          </Boton>
+        )}
         <Boton onClick={props.onContinuar} disabled={!listo}>
-          Armar mi reclamo
+          {props.error ? "Intentar de nuevo" : "Armar mi reclamo"}
         </Boton>
+        {!listo && <p className="text-center text-base text-grafito">Escribe qué pasó para continuar.</p>}
       </div>
     </section>
   );

@@ -130,7 +130,7 @@ export async function redactar(
     output_config: { effort: "low", format: betaZodOutputFormat(RedactorSchema) },
     system: SYSTEM,
     messages: [{ role: "user", content: `Datos para la carta:\n${JSON.stringify(datos, null, 2)}` }],
-  });
+  }, { timeout: 60_000 });
   assertNotRefused(msg);
   if (!msg.parsed_output) {
     throw new AgentError("Redactor returned no parsed output", "No pude terminar de escribir el reclamo.");
