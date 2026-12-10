@@ -314,7 +314,8 @@ function Inicio(props: {
   return (
     <section className="flex flex-1 flex-col">
       <div className="pt-10">
-        <h1 className="font-serif text-[2.75rem] font-semibold leading-[1.05] tracking-tight">
+        {/* 2.75rem, except on very narrow screens (small phones at high zoom), where it shrinks to fit "Recupera". */}
+        <h1 className="font-serif text-[length:min(2.75rem,calc((100vw_-_3rem)/4.6))] font-semibold leading-[1.05] tracking-tight">
           Recupera tu dinero.
         </h1>
         <p className="mt-4 max-w-[26ch] text-xl text-grafito">

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recupera: te cobraron de más, te lo devuelven</title>
+<meta name="claude:search" content="Landing page for Recupera, a Mexican consumer app that turns a receipt photo into a refund claim letter. A floating thermal receipt has its double-charged line circled in pen, and the printed dots lift off and form the amount owed. White, minimal, dot-matrix numbers and ballpoint handwriting; works in light and dark.">
+<meta name="description" content="Tómale foto al ticket. Recupera calcula cuánto te deben según la ley mexicana y te deja la carta lista para enviar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200..700&family=Spline+Sans+Mono:wght@400;500&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+/* VOICE plain, warm, a little mischievous: someone on your side.
+   IDEA a thermal receipt: every number is printed in dots.
+   PICTURE the double charge lifts off the paper and becomes the amount owed.
+   COLOUR white space, black ink, ballpoint blue only for the pen.
+   TYPE Hanken Grotesk, Spline Sans Mono on the receipt, Reenie Beanie for the pen. LAYOUT one centred amount, then calm full-width bands. */
+:root{
+  color-scheme:light dark;
+  --blanco:light-dark(#ffffff,#000000);
+  --papel:#fbfbf9;
+  --tinta:light-dark(#000000,#ffffff);
+  --gris:light-dark(#5b5d63,#a7aab1);
+  --termico:#3d3f44;
+  --pluma:light-dark(#1f3bb3,#9db0ff);
+  --linea:light-dark(#e7e8ec,#2a2c31);
+  --sans:"Hanken Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:"Spline Sans Mono",ui-monospace,Menlo,monospace;
+  --mano:"Reenie Beanie","Bradley Hand",cursive;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--blanco);color:var(--tinta);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:focus-visible{outline:2px solid var(--pluma);outline-offset:3px}
+
+/* Nav */
+/* Clear at the top of the page; once the page scrolls it takes the page colour, so text passing underneath never shows through. */
+.nav{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;
+  padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 18px max(24px,env(safe-area-inset-left))}
+.nav.sobre{background:var(--blanco)}
+.marca{font-weight:650;font-size:22px;letter-spacing:-0.03em;text-decoration:none}
+.nav a.abrir{font-size:15px;font-weight:500;text-decoration:none;padding:10px 16px;border-radius:999px;background:var(--blanco)}
+
+/* Hero */
+/* Clip sideways only, so the receipt's soft shadow can fade into the next section instead of ending in a line. */
+.hero{position:relative;height:100vh;height:100svh;min-height:640px;overflow:hidden}
+@supports (overflow:clip){.hero{overflow-x:clip;overflow-y:visible}}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;pointer-events:none}
+/* The float animates transform on a wrapper, so every engine runs it on the compositor. */
+.flota{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#recibo{position:absolute;left:0;top:0;display:block;pointer-events:none}
+@keyframes flota{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-7px,0)}}
+.flotando{animation:flota 4.4s ease-in-out infinite}
+.hero.fuera .flotando{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.flotando{animation:none}}
+.hero-texto{position:absolute;left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
+/* Side by side from 900px, unless the script finds the receipt would not fit beside the text (.apilado). */
+@media (min-width:900px){.hero:not(.apilado) .hero-texto{text-align:left;right:auto;padding:0}.hero:not(.apilado) .hero-texto .bajada{margin:0;max-width:30ch}.hero:not(.apilado) .hero-texto .acciones{justify-content:flex-start}}
+.hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bajada{margin:0 auto;max-width:34ch;font-size:clamp(18px,1.6vw,22px);line-height:1.4;font-weight:400;color:var(--gris)}
+.acciones{margin-top:26px;display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;pointer-events:auto}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;background:var(--tinta);color:var(--blanco);
+  font:500 17px/1 var(--sans);text-decoration:none;transition:transform .2s ease}
+.enlace{font-size:17px;font-weight:500;text-underline-offset:5px;padding:12px 4px}
+@media (hover:hover) and (pointer:fine){.boton:hover{transform:translateY(-2px)}}
+
+/* Sections */
+section.bloque{max-width:1180px;margin:0 auto;padding:clamp(96px,14vw,180px) 24px 0}
+.titulo{margin:0;font-weight:300;font-size:clamp(40px,6vw,84px);line-height:1;letter-spacing:-0.045em;max-width:16ch}
+.texto{font-size:19px;line-height:1.5;color:var(--gris);max-width:42ch;margin:24px 0 0}
+
+.pasos{list-style:none;margin:64px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;counter-reset:paso}
+.pasos li{counter-increment:paso;border-top:1px solid var(--tinta);padding-top:20px}
+.pasos li::before{content:counter(paso);display:block;font-weight:700;font-size:88px;line-height:1;letter-spacing:-0.04em;margin-bottom:22px}
+.puntos,.pasos li::before{color:transparent;background-image:radial-gradient(circle,var(--tinta) 0 1.15px,transparent 1.45px);background-size:4px 4px;-webkit-background-clip:text;background-clip:text}
+.pasos h3{margin:0;font-weight:500;font-size:22px;letter-spacing:-0.02em}
+.pasos p{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--gris)}
+
+.leyes{margin:72px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.ley{position:relative}
+.ley .cifra{display:block;font-weight:600;font-size:clamp(88px,11vw,168px);line-height:.9;letter-spacing:-0.06em}
+.ley p{margin:18px 0 0;font-size:18px;line-height:1.45;max-width:24ch}
+.ley small{display:block;margin-top:10px;font-size:14px;color:var(--gris)}
+.nota{position:absolute;font-family:var(--mano);color:var(--pluma);font-size:30px;line-height:1;transform:rotate(-6deg);white-space:nowrap}
+
+.agentes{list-style:none;margin:64px 0 0;padding:0}
+.agentes li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;padding:26px 0;border-top:1px solid var(--linea);align-items:baseline}
+.agentes li:last-child{border-bottom:1px solid var(--linea)}
+.agentes b{font-weight:500;font-size:clamp(24px,2.6vw,34px);letter-spacing:-0.03em}
+.agentes span{font-size:18px;line-height:1.5;color:var(--gris)}
+
+section.cierre{text-align:center;padding-bottom:clamp(96px,12vw,160px)}
+.cierre .titulo{margin:0 auto;max-width:none;font-weight:500;font-size:clamp(60px,11vw,170px);letter-spacing:-0.05em}
+.cierre .boton{margin-top:40px}
+
+footer{border-top:1px solid var(--linea);max-width:1180px;margin:0 auto;padding:28px 24px max(28px,env(safe-area-inset-bottom));
+  display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:14px;line-height:1.5;color:var(--gris)}
+footer p{margin:0;max-width:60ch}
+
+/* Dotted text paints only inside its box, and these lines are tighter than the glyphs (¿, commas, %).
+   Padding gives the dots room; the matching negative margin keeps every line where it was. */
+.titulo.puntos,.cifra.puntos{padding:.16em .1em;margin:-.16em -.1em}
+.pasos li::before{padding:.16em .1em;margin:-.16em -.1em calc(22px - .16em)}
+/* Very narrow screens (small phones at high zoom): the closing line shrinks so no word leaves the screen. */
+@media (max-width:340px){.cierre .titulo{font-size:min(60px,calc((100vw - 48px) / 4.3))}.ley .cifra{font-size:min(88px,calc((100vw - 48px) / 3.2))}}
+
+@media (max-width:760px){
+  .puntos,.pasos li::before{background-image:radial-gradient(circle,var(--tinta) 0 .95px,transparent 1.2px);background-size:3px 3px}
+  .cierre .titulo{font-weight:700}
+  .pasos,.leyes{grid-template-columns:minmax(0,1fr)}
+  .agentes li{grid-template-columns:minmax(0,1fr);gap:6px}
+  .nota{display:none}
+}
+</style>
+</head>
+<body>
+<div id="cima" style="position:absolute;top:0;left:0;width:1px;height:1px" aria-hidden="true"></div>
+<header class="nav">
+  <a class="marca" href="#">recupera</a>
+  <a class="abrir" href="https://recupera.vercel.app">Abrir la app</a>
+</header>
+
+<main>
+  <section class="hero" id="hero" aria-labelledby="hero-titulo">
+    <div class="flota" id="flota"><canvas id="recibo" aria-hidden="true"></canvas></div>
+    <canvas id="lienzo" aria-hidden="true"></canvas>
+    <h1 id="hero-titulo">Te deben $1,240.00. Te cobraron dos veces el mismo ticket.</h1>
+    <div class="hero-texto" id="heroTexto">
+      <p class="bajada">Te cobraron dos veces. Tómale foto al ticket y Recupera calcula cuánto te deben, con la ley en la mano y la carta lista para enviar.</p>
+      <div class="acciones">
+        <a class="boton" href="https://recupera.vercel.app">Tomar foto del ticket</a>
+        <a class="enlace" href="https://recupera.vercel.app">Ver un ejemplo</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque" aria-labelledby="como">
+    <h2 class="titulo" id="como">Una foto, una línea y la carta está lista.</h2>
+    <ol class="pasos">
+      <li><h3>Tómale foto al ticket</h3><p>Ticket, factura, estado de cuenta o pase de abordar. Se lee aunque esté arrugado.</p></li>
+      <li><h3>Escribe qué pasó</h3><p>“Me cobraron doble”, “llegó roto”, “cancelaron mi vuelo”. Con eso basta.</p></li>
+      <li><h3>Envía tu reclamo</h3><p>Sale con la cifra exacta, los artículos de la ley y el correo de la empresa.</p></li>
+    </ol>
+  </section>
+
+  <section class="bloque" aria-labelledby="ley">
+    <h2 class="titulo" id="ley">La ley ya dice cuánto. Recupera hace la cuenta.</h2>
+    <div class="leyes">
+      <div class="ley">
+        <span class="cifra puntos">20%</span>
+        <p>extra sobre el precio si lo que compraste salió defectuoso.</p>
+        <small>Artículo 92 TER, Ley Federal de Protección al Consumidor</small>
+        <span class="nota" style="left:46%;top:-44px">casi nadie lo pide</span>
+      </div>
+      <div class="ley">
+        <span class="cifra puntos">25%</span>
+        <p>además del boleto si la aerolínea cancela tu vuelo o se retrasa más de 4 horas.</p>
+        <small>Artículo 47 Bis, Ley de Aviación Civil</small>
+      </div>
+      <div class="ley">
+        <span class="cifra puntos">7.5%</span>
+        <p>del boleto si tu vuelo sale con 2 a 4 horas de retraso.</p>
+        <small>Artículo 47 Bis, Ley de Aviación Civil</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque" aria-labelledby="agentes">
+    <h2 class="titulo" id="agentes">Cuatro agentes trabajan tu caso.</h2>
+    <ol class="agentes">
+      <li><b>Lector</b><span>Lee el comercio, la fecha, el total y el folio de tu foto. Si algo no se ve, lo dice en lugar de inventarlo.</span></li>
+      <li><b>Investigador</b><span>Busca la política de la empresa y su correo de atención, y elige la ley que aplica.</span></li>
+      <li><b>Calculador</b><span>Hace la cuenta con los porcentajes de la ley. Código, no adivinanzas.</span></li>
+      <li><b>Redactor</b><span>Escribe la carta en español claro y revisa que cada cifra y cada artículo sean reales.</span></li>
+    </ol>
+  </section>
+
+  <section class="bloque cierre" aria-labelledby="cuanto">
+    <h2 class="titulo puntos" id="cuanto">¿Cuánto te deben?</h2>
+    <a class="boton" href="https://recupera.vercel.app">Tomar foto del ticket</a>
+  </section>
+</main>
+
+<footer>
+  <p>Recupera no es un despacho de abogados. Te ayuda a escribir tu reclamo; tú decides si lo envías. Si la empresa no responde, puedes seguir en Concilianet de PROFECO.</p>
+  <p>Hecho en México para Deskathon 2026.</p>
+</footer>
+
+<script>
+{
+  const lienzo = document.getElementById("lienzo");
+  // Dots go through WebGL when it is there: the GPU draws them in place, so no full-screen
+  // bitmap has to be copied to the screen on every frame. The 2D path below is the fallback.
+  const gl = crearGL(lienzo);
+  const ctx = gl ? null : lienzo.getContext("2d");
+  const capa = document.getElementById("recibo");
+  const rc = capa.getContext("2d");
+  const hero = document.getElementById("hero");
+  const heroTexto = document.getElementById("heroTexto");
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const MONTO = "$1,240.00";
+  const MAX_PARTICULAS = 2600;
+  const MONO = '"Spline Sans Mono", ui-monospace, Menlo, monospace';
+
+  // [left text, right text, style]. The last card line is the duplicate.
+  const RENGLONES = [
+    ["FERRETERIA LA ESPERANZA", "", "c"],
+    ["AV. JUAREZ 214, LEON, GTO.", "", "c"],
+    ["", ""],
+    ["TICKET 004517", "03/12/2026 17:42"],
+    ["", ""],
+    ["1 TALADRO PERCUTOR 1/2", "1,040.00"],
+    ["1 JUEGO BROCAS 13 PZ", "200.00"],
+    ["", ""],
+    ["TOTAL", "$1,240.00", "b"],
+    ["", ""],
+    ["TARJETA ****4417", "$1,240.00"],
+    ["TARJETA ****4417", "$1,240.00", "dup"],
+    ["", ""],
+    ["GRACIAS POR SU COMPRA", "", "c"],
+  ];
+
+  // Resolve the theme's ink through a real element: light-dark() is not a canvas colour.
+  const muestra = document.createElement("span");
+  muestra.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;color:var(--tinta)";
+  document.body.appendChild(muestra);
+  let tinta = "#000";
+  function leerColores() { tinta = getComputedStyle(muestra).color || "#000"; if (congelado) { despierto = true; quietos = 0; arrancar(); } }
+  new MutationObserver(leerColores).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const oscuro = window.matchMedia("(prefers-color-scheme: dark)");
+  if (oscuro.addEventListener) oscuro.addEventListener("change", leerColores);
+
+  let W, H, dpr, R, inicio = 0, listo = false, congelado = null, despierto = true, corriendo = false, reciboFijo = false;
+  const puntero = { x: -9999, y: -9999 };
+  // Particles in flat typed arrays: cheap to update, drawn in one path.
+  let N = 0, px, py, vx, vy, tx, ty, ret, quietos = 0;
+  // The simulation runs in fixed 60 Hz steps whatever the display does (60, 120 Hz, dropped frames);
+  // each frame draws a blend of the last two steps, so motion is the same speed everywhere and smooth at 120 Hz.
+  const PASO = 1000 / 60;
+  let ax0, ay0, simT = -1, ultimoT = 0;
+
+  let Hb = 0;
+  // Lay out at the hero's natural height (one screen), then let it grow to fit the content.
+  function construir() {
+    hero.style.height = "";
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = hero.clientWidth; Hb = hero.clientHeight;
+    armar();
+    if (R.alturaNecesaria > Hb) hero.style.height = `${R.alturaNecesaria}px`;
+    medir();
+  }
+
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = hero.clientWidth; H = hero.clientHeight;
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    if (gl) gl.tam(lienzo.width, lienzo.height, dpr); else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // The receipt: real text, drawn once at full resolution, so every digit is crisp.
+  function imprimir(g, conDuplicado) {
+    const { ancho, fs, lh } = R;
+    g.fillStyle = "#2b2d31"; g.textBaseline = "middle";
+    RENGLONES.forEach(([izq, der, estilo], i) => {
+      const y = 40 + i * lh;
+      g.font = `${estilo === "b" ? 600 : 500} ${fs}px ${MONO}`;
+      if (estilo === "c") { g.textAlign = "center"; g.fillText(izq, ancho / 2, y); return; }
+      g.textAlign = "left"; g.fillText(izq, 24, y);
+      if (estilo !== "dup" || conDuplicado) { g.textAlign = "right"; g.fillText(der, ancho - 24, y); }
+    });
+  }
+
+  function papel(g) {
+    const { ancho, alto } = R, d = 7;
+    g.beginPath(); g.moveTo(0, 0);
+    for (let x = 0; x < ancho; x += d * 2) { g.lineTo(x + d, d); g.lineTo(x + d * 2, 0); }
+    g.lineTo(ancho, alto);
+    for (let x = ancho; x > 0; x -= d * 2) { g.lineTo(x - d, alto - d); g.lineTo(x - d * 2, alto); }
+    g.closePath();
+  }
+
+  function pintarRecibo() {
+    const { ancho, alto } = R, m = Math.ceil(alto * 0.2 + 60); // room for the whole shadow gradient
+    const c = document.createElement("canvas");
+    c.width = Math.ceil((ancho + m * 2) * dpr); c.height = Math.ceil((alto + m * 2) * dpr);
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, m * dpr, m * dpr);
+    // Soft shadow from a gradient: cheap to draw, same in every engine.
+    g.save(); g.translate(ancho / 2, alto * 0.72 + 34); g.scale(ancho * 0.62, alto * 0.46);
+    const sombra = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    sombra.addColorStop(0, "rgba(20,24,40,0.2)"); sombra.addColorStop(0.6, "rgba(20,24,40,0.08)"); sombra.addColorStop(1, "rgba(20,24,40,0)");
+    g.fillStyle = sombra; g.fillRect(-1, -1, 2, 2); g.restore();
+    g.fillStyle = "#fbfbf9"; papel(g); g.fill();
+    imprimir(g, false);
+    return { c, m };
+  }
+
+  // The duplicated amount alone, crisp, shown until it starts to lift.
+  function pintarDuplicado() {
+    const { ancho, fs, lh, dupY } = R;
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(ancho * dpr); c.height = Math.ceil(lh * dpr);
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, -(dupY - lh / 2) * dpr);
+    g.fillStyle = "#2b2d31"; g.textBaseline = "middle"; g.textAlign = "right";
+    g.font = `500 ${fs}px ${MONO}`;
+    g.fillText(RENGLONES[11][1], ancho - 24, dupY);
+    return c;
+  }
+
+  function armar() {
+    // Three layouts: phone (stacked, small receipt), side by side (wide and roomy), and stacked with the
+    // full receipt for everything in between. Nothing may overlap, sit under the nav or leave the hero:
+    // when the content is taller than the screen, the hero grows instead of cutting it.
+    const movil = W < 760;
+    const ancho = movil ? Math.min(330, W - 48) : Math.min(420, W - 48);
+    const fs = movil ? 12 : 14.5;
+    const lh = fs * 1.75;
+    const alto = RENGLONES.length * lh + 70;
+    const navAbajo = document.querySelector(".nav").offsetHeight;
+    R = { ancho, alto, fs, lh, angulo: -0.06, dupY: 40 + 11 * lh };
+
+    // Amount owed, sampled into target points. It shrinks if it would not fit the width.
+    let tam = Math.min(movil ? W * 0.2 : 210, W * 0.16 + 40);
+    const t = document.createElement("canvas");
+    const tc = t.getContext("2d", { willReadFrequently: true });
+    tc.font = `560 ${tam}px "Hanken Grotesk", sans-serif`;
+    const libre = W - 32, a0 = tc.measureText(MONTO).width;
+    if (a0 > libre) tam *= libre / a0;
+    t.width = Math.ceil(W); t.height = Math.ceil(tam * 1.4);
+    tc.font = `560 ${tam}px "Hanken Grotesk", sans-serif`;
+    tc.textAlign = "center"; tc.textBaseline = "middle"; tc.fillStyle = "#000";
+    tc.fillText(MONTO, W / 2, t.height / 2);
+    const mm = tc.measureText(MONTO), anchoMonto = mm.width;
+    const td = tc.getImageData(0, 0, t.width, t.height).data;
+    // Below the nav with room to spare, never under it.
+    const yMonto = Math.max(movil ? Hb * 0.2 : Hb * 0.22, navAbajo + 18 + mm.actualBoundingBoxAscent);
+    let paso = movil ? 3 : 4, metas;
+    do {
+      metas = [];
+      for (let y = 0; y < t.height; y += paso) for (let x = 0; x < t.width; x += paso)
+        if (td[(Math.floor(y) * t.width + Math.floor(x)) * 4 + 3] > 128) metas.push(x, yMonto - t.height / 2 + y);
+      paso += 0.5;
+    } while (metas.length / 2 > MAX_PARTICULAS);
+    R.punto = Math.max(1.8, (paso - 0.5) * 0.62); R.yMonto = yMonto; R.tam = tam;
+    R.cajaMonto = { x0: W / 2 - mm.actualBoundingBoxLeft, x1: W / 2 + mm.actualBoundingBoxRight,
+                    y0: yMonto - mm.actualBoundingBoxAscent, y1: yMonto + mm.actualBoundingBoxDescent };
+    // Ink on the sampling canvas's edge means part of the amount was cut off.
+    R.montoToca = false;
+    for (let x = 0; x < t.width && !R.montoToca; x++) if (td[x * 4 + 3] || td[((t.height - 1) * t.width + x) * 4 + 3]) R.montoToca = true;
+    for (let y = 0; y < t.height && !R.montoToca; y++) if (td[(y * t.width) * 4 + 3] || td[(y * t.width + t.width - 1) * 4 + 3]) R.montoToca = true;
+
+    // Text block: side by side when the receipt fits to its right, otherwise centred with the receipt below.
+    const inclina = Math.abs(Math.sin(R.angulo));
+    const arriba = heroTexto.getBoundingClientRect().top - heroTexto.offsetTop; // hero's top in the viewport
+    heroTexto.style.top = `${R.cajaMonto.y1 + Math.max(18, tam * 0.2)}px`;
+    let lado = W >= 900;
+    if (lado) {
+      hero.classList.remove("apilado");
+      heroTexto.style.left = `${Math.max(24, W / 2 - anchoMonto / 2 + 8)}px`;
+      R.cx = Math.min(W * 0.72, W / 2 + 370, W - 20 - ancho / 2 - alto * inclina);
+      const T = heroTexto.getBoundingClientRect();
+      const reciboIzq = R.cx - ancho / 2 - alto * inclina;
+      if (T.right + 28 > reciboIzq) lado = false;
+    }
+    if (!lado) { hero.classList.add("apilado"); heroTexto.style.left = "0px"; R.cx = W / 2; }
+    const T = heroTexto.getBoundingClientRect();
+    const textoAbajo = T.bottom - arriba;
+    R.top = lado ? Math.max(Hb * 0.42, R.cajaMonto.y1 + 28) : Math.max(movil ? Hb * 0.6 : 0, textoAbajo + 36 + ancho * inclina);
+    // Lowest point of the rotated paper, plus room for its float and shadow.
+    R.fondo = R.top + alto * Math.cos(R.angulo) + ancho * inclina + 40;
+    R.alturaNecesaria = Math.ceil(Math.max(R.fondo, textoAbajo + 40));
+
+    // Where the particles start: the ink of the duplicated amount.
+    const o = document.createElement("canvas");
+    o.width = Math.ceil(ancho); o.height = Math.ceil(lh);
+    const og = o.getContext("2d", { willReadFrequently: true });
+    og.fillStyle = "#000"; og.textBaseline = "middle"; og.textAlign = "right";
+    og.font = `500 ${fs}px ${MONO}`;
+    og.fillText(RENGLONES[11][1], ancho - 24, lh / 2);
+    const od = og.getImageData(0, 0, o.width, o.height).data, fuentes = [];
+    for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++)
+      if (od[(y * o.width + x) * 4 + 3] > 140) fuentes.push(x, R.dupY - lh / 2 + y);
+
+    N = metas.length / 2;
+    px = new Float32Array(N); py = new Float32Array(N); vx = new Float32Array(N); vy = new Float32Array(N);
+    ax0 = new Float32Array(N); ay0 = new Float32Array(N); simT = -1;
+    tx = new Float32Array(N); ty = new Float32Array(N); ret = new Float32Array(N);
+    const nf = fuentes.length / 2;
+    for (let i = 0; i < N; i++) {
+      const f = (i * 7919) % nf;
+      const [sx, sy] = aPantalla(fuentes[f * 2], fuentes[f * 2 + 1]);
+      px[i] = sx; py[i] = sy; tx[i] = metas[i * 2]; ty[i] = metas[i * 2 + 1];
+      ret[i] = 1.25 + (fuentes[f * 2] / ancho - 0.55) * 1.6 + Math.random() * 0.45;
+    }
+    R.salida = 1.25;
+    R.pintado = pintarRecibo();
+    R.duplicado = pintarDuplicado();
+    // The receipt layer: its own small canvas, placed and rotated by CSS.
+    const m = R.pintado.m;
+    capa.width = R.pintado.c.width; capa.height = R.pintado.c.height;
+    capa.style.width = `${R.ancho + m * 2}px`; capa.style.height = `${R.alto + m * 2}px`;
+    capa.style.transformOrigin = `${m + R.ancho / 2}px ${m}px`;
+    capa.style.transform = `translate(${R.cx - R.ancho / 2 - m}px, ${R.top - m}px) rotate(${R.angulo}rad)`;
+    rc.setTransform(dpr, 0, 0, dpr, m * dpr, m * dpr);
+    congelado = null; quietos = 0; despierto = true; reciboFijo = false;
+  }
+
+  function aPantalla(lx, ly) {
+    const dx = lx - R.ancho / 2, c = Math.cos(R.angulo), s = Math.sin(R.angulo);
+    return [R.cx + dx * c - ly * s, R.top + dx * s + ly * c];
+  }
+
+  // Redrawn only while the pen writes and the amount fades: about three seconds, on a small canvas.
+  function dibujarRecibo(t) {
+    const m = R.pintado.m;
+    rc.clearRect(-m, -m, R.ancho + m * 2, R.alto + m * 2);
+    rc.drawImage(R.pintado.c, -m, -m, R.pintado.c.width / dpr, R.pintado.c.height / dpr);
+    const a = 1 - Math.min(1, Math.max(0, (t / 1000 - R.salida + 0.15) / 0.45));
+    if (a > 0) { rc.globalAlpha = a; rc.drawImage(R.duplicado, 0, R.dupY - R.lh / 2, R.ancho, R.lh); rc.globalAlpha = 1; }
+    dibujarPluma(t);
+  }
+
+  // The pen: a wobbly loop around the duplicated charge, then a note where the money was.
+  function dibujarPluma(t) {
+    const ctx = rc;
+    const p = Math.min(1, Math.max(0, (t - 500) / 750));
+    if (p <= 0) return;
+    const { ancho, dupY, lh, fs } = R;
+    ctx.save();
+    ctx.strokeStyle = "#1f3bb3"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    const n = 90, total = Math.PI * 2.15;
+    for (let i = 0; i <= n * p; i++) {
+      const a = -2.6 + (i / n) * total;
+      const rx = ancho * 0.27 + Math.sin(i * 0.4) * 2, ry = lh * 0.5 + Math.cos(i * 0.3) * 0.8;
+      const x = ancho * 0.7 + Math.cos(a) * rx, y = dupY - fs * 0.12 + Math.sin(a) * ry + (i / n - 0.5) * 3;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    const q = Math.min(1, Math.max(0, (t - 2550) / 600));
+    if (q > 0) {
+      ctx.globalAlpha = q; ctx.fillStyle = "#1f3bb3";
+      ctx.font = `${fs * 2.15}px "Reenie Beanie", cursive`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.translate(ancho * 0.7, dupY + fs * 0.02); ctx.rotate(-0.03);
+      ctx.fillText("doble cobro", 0, 0);
+    }
+    ctx.restore();
+  }
+
+  function moverParticulas(t) {
+    const seg = t / 1000;
+    let enReposo = true;
+    const cerca = puntero.x > -999;
+    for (let i = 0; i < N; i++) {
+      const tl = seg - ret[i];
+      if (tl <= 0) { enReposo = false; continue; }
+      const k = tl < 1.6 ? tl / 1.6 : 1, f = 0.02 + k * 0.06;
+      let ax = (tx[i] - px[i]) * f, ay = (ty[i] - py[i]) * f;
+      if (k < 1) { ay -= (1 - k) * 0.35; ax += Math.sin((py[i] + t * 0.05) * 0.02) * (1 - k) * 0.3; }
+      if (cerca) {
+        const dx = px[i] - puntero.x, dy = py[i] - puntero.y, d2 = dx * dx + dy * dy;
+        if (d2 < 9000) { const d = Math.sqrt(d2) || 1, e = (9000 - d2) / 9000 * 2.4; ax += dx / d * e; ay += dy / d * e; }
+      }
+      vx[i] = (vx[i] + ax) * 0.82; vy[i] = (vy[i] + ay) * 0.82;
+      px[i] += vx[i]; py[i] += vy[i];
+      if (k < 1 || Math.abs(vx[i]) + Math.abs(vy[i]) > 0.03) enReposo = false;
+    }
+    return enReposo;
+  }
+
+  // GPU path: one draw call for every visible particle.
+  let xy = null;
+  function dibujarGL(t, a) {
+    const seg = t / 1000, b = 1 - a;
+    if (!xy || xy.length < N * 2) xy = new Float32Array(N * 2);
+    let n = 0;
+    for (let i = 0; i < N; i++) if (seg > ret[i]) { xy[n * 2] = ax0[i] * b + px[i] * a; xy[n * 2 + 1] = ay0[i] * b + py[i] * a; n++; }
+    gl.dibujar(xy, n, R.punto, tinta);
+  }
+
+  // One path, one fill for every particle.
+  function dibujarParticulas(t, destino, a = 1) {
+    const seg = t / 1000, r = R.punto, h = r / 2, b = 1 - a;
+    destino.fillStyle = tinta; destino.beginPath();
+    for (let i = 0; i < N; i++) if (seg > ret[i]) {
+      const x = ax0[i] * b + px[i] * a, y = ay0[i] * b + py[i] * a;
+      destino.moveTo(x + h, y); destino.arc(x, y, h, 0, 6.2832);
+    }
+    destino.fill();
+  }
+
+  function congelar(t) {
+    const c = document.createElement("canvas");
+    c.width = lienzo.width; c.height = lienzo.height;
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dibujarParticulas(t, g);
+    congelado = c;
+  }
+
+  function cuadro(ahora) {
+    if (!inicio) inicio = ahora;
+    const t = quieto ? 99999 : ahora - inicio;
+    if (!reciboFijo) {
+      dibujarRecibo(t);
+      if (t > 3300) { reciboFijo = true; if (!quieto) document.getElementById("flota").classList.add("flotando"); }
+    }
+    const seg = t / 1000;
+    if (seg > R.salida - 0.05) {
+      if (congelado && !despierto) {
+        // At rest: nothing moves, so nothing is drawn until the pointer comes near.
+        corriendo = false;
+        if (!listo) { listo = true; hero.classList.add("listo"); }
+        return;
+      }
+      // Resume cleanly after a pause (rest, hidden tab): no catch-up burst.
+      if (simT < 0 || t - ultimoT > 100) { simT = t; ax0.set(px); ay0.set(py); }
+      ultimoT = t;
+      let pasos = 0;
+      while (simT + PASO <= t && pasos < 4) {
+        ax0.set(px); ay0.set(py);
+        simT += PASO; pasos++;
+        quietos = moverParticulas(simT) ? quietos + 1 : 0;
+      }
+      if (simT + PASO <= t) simT = t - PASO; // fell far behind: drop the backlog instead of spiralling
+      const a = Math.min(1, (t - simT) / PASO);
+      if (gl) dibujarGL(t, a); else { ctx.clearRect(0, 0, W, H); dibujarParticulas(t, ctx, a); }
+      if (quietos > 20) {
+        // At rest. WebGL keeps showing its last frame; the 2D fallback keeps a snapshot.
+        despierto = false;
+        if (gl) congelado = true; else { congelar(t); ctx.clearRect(0, 0, W, H); ctx.drawImage(congelado, 0, 0, W, H); }
+      }
+    }
+    if (!listo && (t > 3600 || quieto)) { listo = true; hero.classList.add("listo"); }
+    requestAnimationFrame(cuadro);
+  }
+
+  function arrancar() { if (!corriendo) { corriendo = true; requestAnimationFrame(cuadro); } }
+
+  hero.addEventListener("pointermove", (e) => {
+    const r = lienzo.getBoundingClientRect();
+    puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top;
+    if (!despierto && congelado) {
+      // Wake only when the pointer is near the amount.
+      if (puntero.y < R.yMonto + R.tam && puntero.y > R.yMonto - R.tam) { despierto = true; quietos = 0; arrancar(); }
+    }
+  });
+  hero.addEventListener("pointerleave", () => { puntero.x = puntero.y = -9999; });
+
+  // Read-only geometry of the canvas-drawn parts, for layout tests (canvas text is invisible to the DOM).
+  window.__heroGeometria = () => {
+    if (!R) return null;
+    const esquinas = [[0, 0], [R.ancho, 0], [0, R.alto], [R.ancho, R.alto]].map(([x, y]) => aPantalla(x, y));
+    const xs = esquinas.map((e) => e[0]), ys = esquinas.map((e) => e[1]);
+    return { W, H, recibo: { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys) - 7, y1: Math.max(...ys) },
+             monto: R.cajaMonto, montoToca: R.montoToca };
+  };
+
+  // The nav gets its background as soon as the page leaves the top.
+  if ("IntersectionObserver" in window) {
+    const nav = document.querySelector(".nav");
+    new IntersectionObserver(([e]) => nav.classList.toggle("sobre", !e.isIntersecting)).observe(document.getElementById("cima"));
+  }
+
+  // Nothing in the hero needs to move while it is off screen.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => hero.classList.toggle("fuera", !e.isIntersecting)).observe(hero);
+  }
+
+  let espera;
+  window.addEventListener("resize", () => {
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      // iOS fires resize when its toolbar slides during a scroll; the hero (svh) keeps its size,
+      // so skip the rebuild unless the hero or the pixel density really changed.
+      const fijo = hero.style.height; hero.style.height = "";
+      const natural = hero.clientHeight; hero.style.height = fijo;
+      if (W === hero.clientWidth && natural === Hb && dpr === Math.min(window.devicePixelRatio || 1, 2)) return;
+      construir();
+      if (listo) { for (let i = 0; i < N; i++) { px[i] = ax0[i] = tx[i]; py[i] = ay0[i] = ty[i]; ret[i] = 0; } dibujarRecibo(99999); reciboFijo = true; }
+      arrancar();
+    }, 150);
+  });
+
+  const fuentes = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fuentes, new Promise((r) => setTimeout(r, 2500))]).then(() => {
+    leerColores(); construir();
+    if (quieto) for (let i = 0; i < N; i++) { px[i] = ax0[i] = tx[i]; py[i] = ay0[i] = ty[i]; ret[i] = 0; }
+    // Start on the next frame, after the layout settles, so the first frames are not spent on setup.
+    requestAnimationFrame(() => requestAnimationFrame(() => { corriendo = true; cuadro(performance.now()); }));
+  });
+
+  // Round, antialiased dots as GL points, the same size and ink as the 2D arcs.
+  function crearGL(canvas) {
+    let g;
+    try { g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch (e) { g = null; }
+    if (!g) return null;
+    const vs = `attribute vec2 p; uniform vec2 res; uniform float tam; varying float r;
+      void main(){ vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = tam + 2.0; r = tam * 0.5; }`;
+    const fs = `precision mediump float; varying float r; uniform vec3 col;
+      void main(){ vec2 d = (gl_PointCoord - 0.5) * (r * 2.0 + 2.0); float a = clamp(r - length(d) + 0.5, 0.0, 1.0); gl_FragColor = vec4(col * a, a); }`;
+    let uRes, uTam, uCol, escala = 1, ancho = 0, alto = 0, colPrevio = "";
+    function iniciar() {
+      const sh = (tipo, src) => { const o = g.createShader(tipo); g.shaderSource(o, src); g.compileShader(o); return g.getShaderParameter(o, g.COMPILE_STATUS) ? o : null; };
+      const v = sh(g.VERTEX_SHADER, vs), f = sh(g.FRAGMENT_SHADER, fs);
+      if (!v || !f) return false;
+      const pr = g.createProgram(); g.attachShader(pr, v); g.attachShader(pr, f); g.linkProgram(pr);
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return false;
+      const rango = g.getParameter(g.ALIASED_POINT_SIZE_RANGE);
+      if (!rango || rango[1] < 12) return false;
+      g.useProgram(pr);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      const aP = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(aP); g.vertexAttribPointer(aP, 2, g.FLOAT, false, 0, 0);
+      uRes = g.getUniformLocation(pr, "res"); uTam = g.getUniformLocation(pr, "tam"); uCol = g.getUniformLocation(pr, "col");
+      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.clearColor(0, 0, 0, 0);
+      colPrevio = "";
+      return true;
+    }
+    if (!iniciar()) return null;
+    const api = {
+      tam(w, h, d) { escala = d; ancho = w; alto = h; g.viewport(0, 0, w, h); g.uniform2f(uRes, w / d, h / d); },
+      dibujar(xy, n, punto, color) {
+        if (g.isContextLost()) return;
+        if (color !== colPrevio) {
+          colPrevio = color;
+          const m = color.match(/[\d.]+/g) || [0, 0, 0];
+          g.uniform3f(uCol, m[0] / 255, m[1] / 255, m[2] / 255);
+        }
+        g.uniform1f(uTam, punto * escala);
+        g.clear(g.COLOR_BUFFER_BIT);
+        g.bufferData(g.ARRAY_BUFFER, xy.subarray(0, n * 2), g.DYNAMIC_DRAW);
+        if (n) g.drawArrays(g.POINTS, 0, n);
+      },
+    };
+    // iOS can drop a GPU context when the tab goes to the background: rebuild it and draw again.
+    canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    canvas.addEventListener("webglcontextrestored", () => {
+      if (!iniciar()) return;
+      api.tam(ancho, alto, escala);
+      if (R) { despierto = true; quietos = 0; arrancar(); }
+    });
+    return api;
+  }
+}
+</script>
+</body>
+</html>
