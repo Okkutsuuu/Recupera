@@ -181,7 +181,11 @@ export default function Resultado({
         </div>
       </article>
 
-      {investigacion.notas && <p className="mt-4 text-base text-grafito">{investigacion.notas}</p>}
+      {investigacion.notas && (
+        <p className="mt-4 text-base text-grafito">
+          <span className="font-semibold">Nota de la búsqueda:</span> {investigacion.notas}
+        </p>
+      )}
 
       {fuentes.length > 0 && (
         <section className="mt-10" aria-labelledby="titulo-fuentes">

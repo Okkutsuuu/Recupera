@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Lector } from "@/lib/schemas";
+import { recuperarEnVivo } from "@/lib/cliente";
 import { prepararFoto } from "@/lib/imagen";
+import type { AgenteId, ResultadoFinal } from "@/lib/tipos";
+import Resultado from "./Resultado";
+import Trabajando, { pasosIniciales, type EstadoPaso } from "./Trabajando";
 import { Boton, Marca, Pie, Sello } from "./ui";
-import { fmtFecha, fmtMonto } from "@/lib/formato";
 
 type Paso = "inicio" | "que-paso" | "trabajando" | "resultado";
+export type DatosVuelo = { situacion: "" | "cancelado" | "retrasado"; horas: string; precio: string };
 
 const EJEMPLOS_PROBLEMA = [
   "Me cobraron doble",
@@ -17,6 +20,9 @@ const EJEMPLOS_PROBLEMA = [
 
 const LS_NOMBRE = "recupera.nombre";
 const LS_CORREO = "recupera.correo";
+const LIMITE_MS = 150_000;
+
+export const hablaDeVuelo = (t: string) => /vuelo|avi[oó]n|aerol[ií]nea|boleto de avi/i.test(t);
 
 function leerLocal(clave: string) {
   try {
@@ -39,11 +45,14 @@ export default function Recupera() {
   const [problema, setProblema] = useState("");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
-  const [lectura, setLectura] = useState<Lector | null>(null);
+  const [vuelo, setVuelo] = useState<DatosVuelo>({ situacion: "", horas: "", precio: "" });
+  const [pasos, setPasos] = useState<Record<AgenteId, EstadoPaso>>(pasosIniciales);
+  const [resultado, setResultado] = useState<ResultadoFinal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preparando, setPreparando] = useState(false);
   const camara = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
+  const control = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
@@ -86,34 +95,66 @@ export default function Recupera() {
     }
   }
 
-  async function revisar() {
+  async function armarReclamo() {
     if (!foto) return;
     setError(null);
+    setResultado(null);
+    setPasos(pasosIniciales());
     setPaso("trabajando");
+
     const datos = new FormData();
     datos.append("image", foto.blob, "ticket.jpg");
     datos.append("problema", problema);
-    const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), 60_000);
+    datos.append("nombre", nombre);
+    datos.append("correo", correo);
+    if (hablaDeVuelo(problema)) {
+      datos.append("vueloSituacion", vuelo.situacion);
+      datos.append("vueloHoras", vuelo.horas);
+      datos.append("precioBoleto", vuelo.precio);
+    }
+
+    control.current?.abort();
+    const c = new AbortController();
+    control.current = c;
+    const reloj = setTimeout(() => c.abort(), LIMITE_MS);
+    let final: ResultadoFinal | null = null;
+    let fallo: string | null = null;
     try {
-      const res = await fetch("/api/leer", { method: "POST", body: datos, signal: control.signal });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? "No pudimos leer tu ticket.");
-      setLectura(json as Lector);
-      setPaso("resultado");
+      await recuperarEnVivo(
+        datos,
+        (e) => {
+          if (e.tipo === "agente") setPasos((p) => ({ ...p, [e.agente]: { estado: e.estado, mensaje: e.mensaje } }));
+          else if (e.tipo === "final") final = e.resultado;
+          else fallo = e.mensaje;
+        },
+        c.signal,
+      );
     } catch (e) {
       const abortado = e instanceof DOMException && e.name === "AbortError";
-      setError(abortado ? "Tardó demasiado. Revisa tu conexión e intenta de nuevo." : (e as Error).message);
-      setPaso("que-paso");
+      fallo = abortado
+        ? "Tardó demasiado. Revisa tu conexión e intenta de nuevo."
+        : e instanceof TypeError
+          ? "Se perdió la conexión. Revisa tu internet e intenta de nuevo."
+          : (e as Error).message;
     } finally {
       clearTimeout(reloj);
+    }
+    if (c.signal.aborted && control.current !== c) return; // replaced by a newer run
+    if (final) {
+      setResultado(final);
+      setPaso("resultado");
+    } else {
+      setError(fallo ?? "Algo salió mal. Intenta de nuevo.");
+      setPaso("que-paso");
     }
   }
 
   function reiniciar() {
+    control.current?.abort();
     setFoto(null);
     setProblema("");
-    setLectura(null);
+    setVuelo({ situacion: "", horas: "", precio: "" });
+    setResultado(null);
     setError(null);
     setPaso("inicio");
   }
@@ -165,6 +206,8 @@ export default function Recupera() {
             fotoUrl={foto.url}
             problema={problema}
             setProblema={setProblema}
+            vuelo={vuelo}
+            setVuelo={setVuelo}
             nombre={nombre}
             setNombre={(v) => {
               setNombre(v);
@@ -177,20 +220,13 @@ export default function Recupera() {
             }}
             error={error}
             onCambiarFoto={() => galeria.current?.click()}
-            onContinuar={revisar}
+            onContinuar={armarReclamo}
           />
         )}
 
-        {paso === "trabajando" && (
-          <section className="flex flex-1 flex-col justify-center gap-4 py-10" aria-live="polite">
-            <h1 className="font-serif text-3xl font-semibold">Leyendo tu ticket…</h1>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-renglon">
-              <div className="h-full w-1/3 animate-pulse rounded-full bg-tinta" />
-            </div>
-          </section>
-        )}
+        {paso === "trabajando" && <Trabajando pasos={pasos} />}
 
-        {paso === "resultado" && lectura && <TarjetaLectura lectura={lectura} onOtra={reiniciar} />}
+        {paso === "resultado" && resultado && <Resultado resultado={resultado} onOtro={reiniciar} />}
       </main>
 
       <Pie />
@@ -272,6 +308,8 @@ function QuePaso(props: {
   fotoUrl: string;
   problema: string;
   setProblema: (v: string) => void;
+  vuelo: DatosVuelo;
+  setVuelo: (v: DatosVuelo) => void;
   nombre: string;
   setNombre: (v: string) => void;
   correo: string;
@@ -330,6 +368,8 @@ function QuePaso(props: {
         ))}
       </div>
 
+      {hablaDeVuelo(props.problema) && <CamposVuelo vuelo={props.vuelo} setVuelo={props.setVuelo} />}
+
       <fieldset className="mt-8">
         <legend className="font-semibold">Tus datos para firmar el reclamo</legend>
         <p className="text-base text-grafito">Se quedan solo en este teléfono.</p>
@@ -368,45 +408,50 @@ function QuePaso(props: {
   );
 }
 
-function TarjetaLectura({ lectura, onOtra }: { lectura: Lector; onOtra: () => void }) {
-  const filas: [string, string | null][] = [
-    ["Comercio", lectura.comercio],
-    ["Fecha", fmtFecha(lectura.fecha)],
-    ["Total", lectura.total != null ? fmtMonto(lectura.total) : null],
-    ["Pago", lectura.metodoPago],
-    ["Folio", lectura.folio],
-  ];
+function CamposVuelo({ vuelo, setVuelo }: { vuelo: DatosVuelo; setVuelo: (v: DatosVuelo) => void }) {
+  const opcion = (valor: DatosVuelo["situacion"], texto: string) => (
+    <button
+      type="button"
+      aria-pressed={vuelo.situacion === valor}
+      onClick={() => setVuelo({ ...vuelo, situacion: valor })}
+      className="chip min-h-12 flex-1 rounded-xl border-2 border-renglon px-3 text-base text-tinta aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-white"
+    >
+      {texto}
+    </button>
+  );
   return (
-    <section className="flex flex-1 flex-col pt-8">
-      <h1 className="font-serif text-3xl font-semibold">Esto leí de tu ticket</h1>
-      <dl className="ticket mt-6 rounded-t-xl px-5 pt-4">
-        {filas.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-b border-renglon py-3 last:border-0">
-            <dt className="text-grafito">{k}</dt>
-            <dd className="text-right font-semibold">{v ?? "No se lee"}</dd>
-          </div>
-        ))}
-      </dl>
-      {lectura.conceptos.length > 0 && (
-        <ul className="mt-4 space-y-1 text-base text-grafito">
-          {lectura.conceptos.map((c, i) => (
-            <li key={i} className="flex justify-between gap-4">
-              <span>
-                {c.cantidad != null && c.cantidad !== 1 ? `${c.cantidad} × ` : ""}
-                {c.descripcion}
-              </span>
-              <span>{c.importe != null ? fmtMonto(c.importe) : ""}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-6 text-lg">{lectura.problema}</p>
-      <div className="acciones mt-auto pt-8">
-        <Boton variante="secundario" onClick={onOtra}>
-          Empezar otro reclamo
-        </Boton>
+    <fieldset className="mt-8">
+      <legend className="font-semibold">¿Qué pasó con el vuelo?</legend>
+      <div className="mt-2 flex gap-2">
+        {opcion("cancelado", "Lo cancelaron")}
+        {opcion("retrasado", "Se retrasó")}
       </div>
-    </section>
+      {vuelo.situacion === "retrasado" && (
+        <>
+          <label htmlFor="horas" className="mt-4 block text-base">
+            ¿Cuántas horas de retraso?
+          </label>
+          <input
+            id="horas"
+            inputMode="decimal"
+            value={vuelo.horas}
+            onChange={(e) => setVuelo({ ...vuelo, horas: e.target.value })}
+            className="mt-1 min-h-13 w-32 rounded-xl border-2 border-renglon bg-white px-4 text-lg focus:border-tinta focus:outline-none"
+          />
+        </>
+      )}
+      <label htmlFor="precio" className="mt-4 block text-base">
+        Precio del boleto <span className="text-grafito">(si es distinto al total del ticket)</span>
+      </label>
+      <input
+        id="precio"
+        inputMode="decimal"
+        value={vuelo.precio}
+        onChange={(e) => setVuelo({ ...vuelo, precio: e.target.value })}
+        placeholder="$"
+        className="mt-1 min-h-13 w-44 rounded-xl border-2 border-renglon bg-white px-4 text-lg focus:border-tinta focus:outline-none"
+      />
+    </fieldset>
   );
 }
 
